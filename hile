@@ -1,0 +1,166 @@
+--[[ 
+    YAMAN'S HUB V13 - ANIMATED & OPTIMIZED (DRAGGABLE UPDATE)
+    - "M" Tuşu: Menü Aç/Kapat (Smooth Animation)
+    - "N" Tuşu: Aimbot Toggle
+    - Gelişmiş FOV ve ESP
+    - Mouse ile Sürükleme Eklendi
+]]--
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- AYARLAR
+local Config = {
+    Aimbot = false,
+    AimbotSmooth = 0.08,
+    FovSize = 150,
+    ShowFov = true,
+    Esp = false,
+    SkinHack = false,
+    Visible = true
+}
+
+-- FOV GÖRSELİ
+local FovCircle = Drawing.new("Circle")
+FovCircle.Thickness = 1.5
+FovCircle.Color = Color3.fromRGB(255, 80, 0)
+FovCircle.Transparency = 0.8
+FovCircle.Filled = false
+
+-- UI ANA YAPI
+local ScreenGui = Instance.new("ScreenGui", LocalPlayer.PlayerGui)
+ScreenGui.Name = "YamansHubV13"
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 580, 0, 400)
+MainFrame.Position = UDim2.new(0.5, -290, 0.5, -200)
+MainFrame.BackgroundColor3 = Color3.fromRGB(250, 250, 250)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+
+local Corner = Instance.new("UICorner", MainFrame)
+Corner.CornerRadius = UDim.new(0, 18)
+
+-- SÜRÜKLEME ÖZELLİĞİ (DRAGGABLE SCRIPT)
+local dragging
+local dragInput
+local dragStart
+local startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+-- Gölge Efekti (Shadow)
+local Shadow = Instance.new("ImageLabel", MainFrame)
+Shadow.Size = UDim2.new(1, 40, 1, 40)
+Shadow.Position = UDim2.new(0, -20, 0, -20)
+Shadow.BackgroundTransparency = 1
+Shadow.Image = "rbxassetid://6014264792"
+Shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+Shadow.ImageTransparency = 0.8
+Shadow.ZIndex = -1
+
+-- SIDEBAR
+local Sidebar = Instance.new("Frame", MainFrame)
+Sidebar.Size = UDim2.new(0, 160, 1, 0)
+Sidebar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Sidebar.BorderSizePixel = 0
+Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 18)
+
+local Title = Instance.new("TextLabel", Sidebar)
+Title.Size = UDim2.new(1, 0, 0, 70)
+Title.Text = "Yaman's Hub"
+Title.TextColor3 = Color3.fromRGB(255, 80, 0)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 22
+Title.BackgroundTransparency = 1
+
+-- İÇERİK ALANI
+local Content = Instance.new("ScrollingFrame", MainFrame)
+Content.Size = UDim2.new(1, -190, 1, -40)
+Content.Position = UDim2.new(0, 180, 0, 20)
+Content.BackgroundTransparency = 1
+Content.ScrollBarThickness = 0
+local UIList = Instance.new("UIListLayout", Content)
+UIList.Padding = UDim.new(0, 12)
+
+-- MODERN BUTON & ANIMASYONLU TOGGLE
+local function AddToggle(text, configKey)
+    local Btn = Instance.new("TextButton", Content)
+    Btn.Size = UDim2.new(0.96, 0, 0, 50)
+    Btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Btn.Text = "  " .. text
+    Btn.TextColor3 = Color3.fromRGB(60, 60, 60)
+    Btn.Font = Enum.Font.GothamMedium
+    Btn.TextSize = 15
+    Btn.TextXAlignment = Enum.TextXAlignment.Left
+    Btn.BorderSizePixel = 0
+    Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 12)
+    
+    local Indicator = Instance.new("Frame", Btn)
+    Indicator.Size = UDim2.new(0, 40, 0, 20)
+    Indicator.Position = UDim2.new(0.82, 0, 0.3, 0)
+    Indicator.BackgroundColor3 = Config[configKey] and Color3.fromRGB(255, 80, 0) or Color3.fromRGB(230, 230, 230)
+    Instance.new("UICorner", Indicator).CornerRadius = UDim.new(1, 0)
+
+    Btn.MouseButton1Click:Connect(function()
+        Config[configKey] = not Config[configKey]
+        local targetColor = Config[configKey] and Color3.fromRGB(255, 80, 0) or Color3.fromRGB(230, 230, 230)
+        TweenService:Create(Indicator, TweenInfo.new(0.3), {BackgroundColor3 = targetColor}):Play()
+    end)
+end
+
+-- FOV AYARI
+local FovBtn = Instance.new("TextButton", Content)
+FovBtn.Size = UDim2.new(0.96, 0, 0, 50)
+FovBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+FovBtn.Text = "  FOV Ayarı: " .. Config.FovSize
+FovBtn.TextColor3 = Color3.fromRGB(60, 60, 60)
+FovBtn.Font = Enum.Font.GothamMedium
+FovBtn.TextXAlignment = Enum.TextXAlignment.Left
+Instance.new("UICorner", FovBtn).CornerRadius = UDim.new(0, 12)
+
+FovBtn.MouseButton1Click:Connect(function()
+    Config.FovSize = Config.FovSize + 50
+    if Config.FovSize > 500 then Config.FovSize = 100 end
+    FovBtn.Text = "  FOV Ayarı: " .. Config.FovSize
+end)
+
+AddToggle("Auto-Lock Aimbot", "Aimbot")
+AddToggle("Elite Player ESP", "Esp")
+AddToggle("Rivals Skin Changer", "SkinHack")
+
+-- AÇILI
